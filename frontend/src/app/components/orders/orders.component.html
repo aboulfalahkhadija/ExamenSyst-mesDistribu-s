@@ -1,0 +1,107 @@
+<div class="container my-4">
+  <div class="row">
+    <!-- Créer une commande -->
+    <div class="col-md-4 mb-4">
+      <div class="card p-3 shadow-sm">
+        <h5 class="fw-bold text-dark mb-3">
+          <i class="bi bi-cart-plus me-2 text-primary"></i>Nouvelle Commande
+        </h5>
+        <form (ngSubmit)="onCreateOrder()">
+          <div class="mb-2">
+            <label class="form-label small">Client</label>
+            <select class="form-select form-select-sm" [(ngModel)]="newOrder.customerId" name="cust" required>
+              <option value="">Sélectionner un client...</option>
+              <option *ngFor="let c of customers" [value]="c.id">{{ c.name }} ({{ c.email }})</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Produit commandé</label>
+            <select class="form-select form-select-sm" [(ngModel)]="newOrder.productId" (change)="onProductSelect()" name="prod" required>
+              <option value="">Sélectionner un produit...</option>
+              <option *ngFor="let p of products" [value]="p.id">{{ p.name }} - {{ p.price }} DH (Stock: {{ p.stockQuantity }})</option>
+            </select>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col">
+              <label class="form-label small">Quantité</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="newOrder.quantity" name="qty" min="1" required>
+            </div>
+            <div class="col">
+              <label class="form-label small">Prix Unit. (DH)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="newOrder.unitPrice" name="price" readonly>
+            </div>
+            <div class="col">
+              <label class="form-label small">Remise (DH)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="newOrder.discount" name="disc" min="0">
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Date de livraison prévue</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="newOrder.deliveryDate" name="dDate">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small">Adresse de livraison</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="newOrder.deliveryAddress" name="dAddr" placeholder="Adresse complète">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-check-circle me-1"></i>Passer Commande
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Liste des commandes -->
+    <div class="col-md-8">
+      <div class="card p-3 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">
+            <i class="bi bi-card-checklist me-2"></i>Historique des Commandes
+          </h5>
+          <button class="btn btn-sm btn-outline-secondary" (click)="loadOrders()">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
+        </div>
+
+        <div *ngIf="loading" class="text-center py-4">
+          <div class="spinner-border text-primary" role="status"></div>
+        </div>
+
+        <div class="table-responsive" *ngIf="!loading">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Date</th>
+                <th>Client</th>
+                <th>Total</th>
+                <th>Statut</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let o of orders">
+                <td><small class="text-muted">{{ o.id | slice:0:8 }}...</small></td>
+                <td><small>{{ o.orderDate | date:'short' }}</small></td>
+                <td><small>{{ o.customerId | slice:0:8 }}...</small></td>
+                <td class="fw-bold text-primary">{{ o.totalAmount | number:'1.2-2' }} DH</td>
+                <td>
+                  <span class="badge bg-secondary">{{ o.status }}</span>
+                </td>
+                <td>
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-success btn-sm" (click)="updateStatus(o.id, 'ACTIVEE')">Activer</button>
+                    <button class="btn btn-outline-info btn-sm" (click)="updateStatus(o.id, 'EXPEDIEE')">Expédier</button>
+                    <button class="btn btn-outline-danger btn-sm" (click)="updateStatus(o.id, 'ABANDONNEE')">Abandonner</button>
+                  </div>
+                </td>
+              </tr>
+              <tr *ngIf="orders.length === 0">
+                <td colspan="6" class="text-center text-muted py-3">Aucune commande enregistrée.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

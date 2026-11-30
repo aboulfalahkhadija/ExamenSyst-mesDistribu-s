@@ -1,0 +1,78 @@
+<div class="container my-4">
+  <div class="row">
+    <!-- Formulaire d'ajout client -->
+    <div class="col-md-4 mb-4">
+      <div class="card p-3 shadow-sm">
+        <h5 class="card-title fw-bold text-primary mb-3">
+          <i class="bi bi-person-plus me-2"></i>Nouveau Client
+        </h5>
+        <form (ngSubmit)="onSubmit()">
+          <div class="mb-2">
+            <label class="form-label small">Nom complet</label>
+            <input type="text" class="form-control" [(ngModel)]="newCustomer.name" name="name" required placeholder="Ex: Karim Alaoui">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Adresse email</label>
+            <input type="email" class="form-control" [(ngModel)]="newCustomer.email" name="email" required placeholder="karim@gmail.com">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Téléphone</label>
+            <input type="tel" class="form-control" [(ngModel)]="newCustomer.phone" name="phone" placeholder="+212 600000000">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small">Adresse de livraison</label>
+            <input type="text" class="form-control" [(ngModel)]="newCustomer.address" name="address" placeholder="Casablanca, Maroc">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-save me-1"></i>Enregistrer (CQRS Command)
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Liste des clients -->
+    <div class="col-md-8">
+      <div class="card p-3 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="card-title fw-bold mb-0">
+            <i class="bi bi-people me-2"></i>Liste des Clients (CQRS Query)
+          </h5>
+          <button class="btn btn-sm btn-outline-secondary" (click)="loadCustomers()">
+            <i class="bi bi-arrow-clockwise me-1"></i>Rafraîchir
+          </button>
+        </div>
+
+        <div *ngIf="loading" class="text-center py-4">
+          <div class="spinner-border text-primary" role="status"></div>
+        </div>
+
+        <div *ngIf="!loading && customers.length === 0" class="alert alert-info">
+          Aucun client enregistré pour l'instant.
+        </div>
+
+        <div class="table-responsive" *ngIf="!loading && customers.length > 0">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nom</th>
+                <th>Email</th>
+                <th>Téléphone</th>
+                <th>Adresse</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of customers">
+                <td><small class="text-muted">{{ c.id | slice:0:8 }}...</small></td>
+                <td class="fw-semibold">{{ c.name }}</td>
+                <td>{{ c.email }}</td>
+                <td>{{ c.phone }}</td>
+                <td>{{ c.address }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

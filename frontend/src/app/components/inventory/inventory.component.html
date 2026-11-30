@@ -1,0 +1,120 @@
+<div class="container my-4">
+  <div class="row">
+    <!-- Formulaires Catégorie & Produit -->
+    <div class="col-md-4 mb-4">
+      <!-- Nouvelle Catégorie -->
+      <div class="card p-3 shadow-sm mb-3">
+        <h6 class="fw-bold text-secondary mb-2">
+          <i class="bi bi-folder-plus me-1"></i>Créer une Catégorie
+        </h6>
+        <form (ngSubmit)="onCreateCategory()">
+          <input type="text" class="form-control form-control-sm mb-2" [(ngModel)]="newCategory.name" name="catName" placeholder="Nom de la catégorie" required>
+          <input type="text" class="form-control form-control-sm mb-2" [(ngModel)]="newCategory.description" name="catDesc" placeholder="Description">
+          <button type="submit" class="btn btn-sm btn-outline-primary w-100">Ajouter Catégorie</button>
+        </form>
+      </div>
+
+      <!-- Nouveau Produit -->
+      <div class="card p-3 shadow-sm">
+        <h6 class="fw-bold text-success mb-2">
+          <i class="bi bi-plus-circle me-1"></i>Créer un Produit
+        </h6>
+        <form (ngSubmit)="onCreateProduct()">
+          <div class="mb-2">
+            <label class="form-label small mb-0">Catégorie</label>
+            <select class="form-select form-select-sm" [(ngModel)]="newProduct.categoryId" name="pCat" required>
+              <option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-0">Nom du produit</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="newProduct.name" name="pName" required placeholder="Ex: Ordinateur Dell">
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col">
+              <label class="form-label small mb-0">Prix (DH)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="newProduct.price" name="pPrice" required min="1">
+            </div>
+            <div class="col">
+              <label class="form-label small mb-0">Stock</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="newProduct.stockQuantity" name="pStock" required min="0">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small mb-0">État</label>
+            <select class="form-select form-select-sm" [(ngModel)]="newProduct.status" name="pStatus">
+              <option value="DISPONIBLE">Disponible</option>
+              <option value="RUPTURE">Rupture</option>
+              <option value="PRODUCTION">Production</option>
+              <option value="ABANDON">Abandon</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-sm btn-success w-100">Enregistrer Produit</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Liste des Produits -->
+    <div class="col-md-8">
+      <div class="card p-3 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">
+            <i class="bi bi-boxes me-2"></i>Catalogue de Produits
+          </h5>
+          <div class="d-flex gap-2">
+            <select class="form-select form-select-sm" [(ngModel)]="selectedCategoryId" (change)="loadProducts()">
+              <option value="">Toutes les catégories</option>
+              <option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</option>
+            </select>
+            <button class="btn btn-sm btn-outline-secondary" (click)="loadProducts()">
+              <i class="bi bi-arrow-clockwise"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Produit</th>
+                <th>Catégorie</th>
+                <th>Prix</th>
+                <th>Stock</th>
+                <th>État</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of products">
+                <td class="fw-semibold">{{ p.name }}</td>
+                <td><span class="badge bg-light text-dark">{{ p.category?.name || 'Général' }}</span></td>
+                <td>{{ p.price | number:'1.2-2' }} DH</td>
+                <td>
+                  <span [class.text-danger]="p.stockQuantity === 0" class="fw-bold">
+                    {{ p.stockQuantity }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge" [ngClass]="{
+                    'badge-disponible': p.status === 'DISPONIBLE',
+                    'badge-rupture': p.status === 'RUPTURE',
+                    'badge-production': p.status === 'PRODUCTION',
+                    'badge-abandon': p.status === 'ABANDON'
+                  }">{{ p.status }}</span>
+                </td>
+                <td>
+                  <button class="btn btn-xs btn-outline-success btn-sm me-1" (click)="addStock(p.id, 10)">
+                    +10 Stock
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="products.length === 0">
+                <td colspan="6" class="text-center text-muted py-3">Aucun produit disponible.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

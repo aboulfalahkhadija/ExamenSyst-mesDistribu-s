@@ -1,0 +1,76 @@
+<div class="container my-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h3 class="fw-bold mb-0">
+        <i class="bi bi-activity text-danger me-2"></i>Real-time Data Analytics
+      </h3>
+      <p class="text-muted small mb-0">Calculs temps réel avec <strong>Kafka Streams</strong> sur une <strong>fenêtre glissante de 5 secondes</strong></p>
+    </div>
+    <span class="badge" [ngClass]="connected ? 'bg-success' : 'bg-warning text-dark'">
+      <i class="bi bi-broadcast me-1"></i>{{ connected ? 'SSE Connecté' : 'Connexion en cours...' }}
+    </span>
+  </div>
+
+  <!-- Cartes métriques temps réel -->
+  <div class="row g-4 mb-4">
+    <div class="col-md-6">
+      <div class="card p-4 bg-primary text-white shadow">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-uppercase text-white-50 small mb-1">Nombre de Commandes (5 sec)</h6>
+            <h1 class="display-4 fw-bold mb-0">{{ analytics.orderCount }}</h1>
+          </div>
+          <i class="bi bi-cart-check display-3 opacity-50"></i>
+        </div>
+        <div class="small text-white-50 mt-3">
+          Fenêtre active : {{ analytics.windowStart | date:'mediumTime' }} - {{ analytics.windowEnd | date:'mediumTime' }}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card p-4 bg-success text-white shadow">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-uppercase text-white-50 small mb-1">Total Montant des Commandes (5 sec)</h6>
+            <h1 class="display-4 fw-bold mb-0">{{ analytics.totalAmount | number:'1.2-2' }} <small class="fs-4">DH</small></h1>
+          </div>
+          <i class="bi bi-cash-coin display-3 opacity-50"></i>
+        </div>
+        <div class="small text-white-50 mt-3">
+          Taux moyen : {{ analytics.orderCount > 0 ? (analytics.totalAmount / analytics.orderCount | number:'1.2-2') : '0.00' }} DH / commande
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Historique des dernières fenêtres calculées -->
+  <div class="card p-3 shadow-sm">
+    <h5 class="fw-bold mb-3">
+      <i class="bi bi-clock-history me-2"></i>Flux des dernières fenêtres (5s)
+    </h5>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped align-middle">
+        <thead>
+          <tr>
+            <th>Début Fenêtre</th>
+            <th>Fin Fenêtre</th>
+            <th>Nb Commandes</th>
+            <th>Montant Total (DH)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let h of history">
+            <td>{{ h.windowStart | date:'HH:mm:ss' }}</td>
+            <td>{{ h.windowEnd | date:'HH:mm:ss' }}</td>
+            <td><span class="badge bg-primary">{{ h.orderCount }}</span></td>
+            <td class="fw-bold text-success">{{ h.totalAmount | number:'1.2-2' }} DH</td>
+          </tr>
+          <tr *ngIf="history.length === 0">
+            <td colspan="4" class="text-center text-muted py-3">En attente de commandes sur le topic Kafka...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

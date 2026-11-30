@@ -1,0 +1,21 @@
+/* Styles globaux */
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #333;
+}
+
+.card {
+  border-radius: 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  border: none;
+}
+
+.badge-disponible { background-color: #198754; color: white; }
+.badge-rupture { background-color: #dc3545; color: white; }
+.badge-production { background-color: #fd7e14; color: white; }
+.badge-abandon { background-color: #6c757d; color: white; }
+
+.table th {
+  background-color: #f8f9fa;
+  font-weight: 600;
+}
