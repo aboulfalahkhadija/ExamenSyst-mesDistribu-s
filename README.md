@@ -181,15 +181,90 @@ Pour compiler l'ensemble des modules Spring Boot :
 mvn clean package -DskipTests
 ```
 
-Pour lancer l'intégralité du système distribué (Middleware, Bases de données, Microservices, Keycloak et Frontend) :
+Pour lancer l'intégralité du système distribué :
 ```bash
 docker compose up --build -d
 ```
 
-### URLs d'accès :
+### URLs d'accès aux services :
 * **Frontend Angular** : `http://localhost:4200`
 * **Spring Cloud Gateway** : `http://localhost:8888`
 * **Eureka Dashboard** : `http://localhost:8761`
 * **Axon Server Dashboard** : `http://localhost:8024`
 * **Keycloak Admin Console** : `http://localhost:8080` (admin / admin)
 * **Kafka Streams Analytics SSE** : `http://localhost:8888/analytics/stream`
+
+---
+
+## 5. Tests et Captures d'Écran
+
+Cette section présente les résultats des tests fonctionnels et d'intégration validant chaque étape du sujet.
+
+### 5.1 Déploiement des Conteneurs Docker
+Vérification de l'état de démarrage des conteneurs :
+```bash
+docker ps
+```
+![Conteneurs Docker en cours d'exécution](screens/01-docker-ps.png)
+
+---
+
+### 5.2 Enregistrement des Services sur Eureka Discovery
+Consultation du dashboard Eureka (`http://localhost:8761`) :
+![Dashboard Eureka](screens/02-eureka-dashboard.png)
+
+---
+
+### 5.3 Axon Server (Event Store & Command Bus)
+Visualisation des microservices connectés et des événements stockés dans l'Event Store d'Axon Server (`http://localhost:8024`) :
+![Axon Server Dashboard](screens/03-axon-dashboard.png)
+![Axon Event Store](screens/04-axon-event-store.png)
+
+---
+
+### 5.4 Keycloak (Sécurité OAuth2 / OpenID Connect)
+Interface d'administration de Keycloak avec le realm `distributed-realm`, les clients et les utilisateurs :
+![Keycloak Realm et Utilisateurs](screens/05-keycloak-realm.png)
+
+---
+
+### 5.5 Tests du micro-service Customer-Service (CQRS & Base MySQL)
+* Création d'un client (Command) et consultation (Query).
+* Vérification de la projection dans la table `customers` de MySQL (`mysql-customers`).
+![Test Customer Service Postman](screens/06-customer-postman.png)
+![Table MySQL Customers](screens/07-customer-mysql.png)
+
+---
+
+### 5.6 Tests du micro-service Inventory-Service (Catégories et Produits)
+* Création de catégories et de produits avec vérification des 4 états métier (`DISPONIBLE`, `RUPTURE`, `PRODUCTION`, `ABANDON`).
+![Test Inventory Postman](screens/08-inventory-postman.png)
+![Table MySQL Products](screens/09-inventory-mysql.png)
+
+---
+
+### 5.7 Tests du micro-service Order-Service et Pont Kafka
+* Création d'une commande avec lignes d'articles et calcul automatique du montant total.
+* Vérification de la publication dans le topic Kafka `orders-topic`.
+![Test Order Creation](screens/10-order-postman.png)
+![Kafka Topic Orders](screens/11-kafka-topic-orders.png)
+
+---
+
+### 5.8 Real-time Analytics avec Kafka Streams (Fenêtre de 5s)
+* Logs du microservice `analytics-service` montrant le calcul continu par fenêtre de 5 secondes.
+* Flux SSE reçu en temps réel (`/analytics/stream`).
+![Logs Kafka Streams Analytics](screens/12-kafka-streams-logs.png)
+![Flux SSE Analytics](screens/13-analytics-sse-stream.png)
+
+---
+
+### 5.9 Application Frontend Angular
+* Gestion des clients :
+![Frontend Clients](screens/14-frontend-customers.png)
+* Gestion du catalogue de produits et catégories :
+![Frontend Inventaire](screens/15-frontend-inventory.png)
+* Passation et suivi des commandes :
+![Frontend Commandes](screens/16-frontend-orders.png)
+* Dashboard d'Analytics temps réel (Fenêtre 5s) :
+![Frontend Dashboard Analytics](screens/17-frontend-analytics.png)
