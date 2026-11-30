@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  # Axon Server - Event Store & Message Router
+  axon-server:
+    image: axoniq/axonserver:latest
+    container_name: axon-server
+    ports:
+      - "8024:8024" # Web Dashboard
+      - "8124:8124" # gRPC Client Port
+    environment:
+      - AXONIQ_AXONSERVER_NAME=axon-server
+      - AXONIQ_AXONSERVER_HOSTNAME=axon-server
+      - AXONIQ_AXONSERVER_DEVMODE_ENABLED=true
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+    networks:
+      - distributed-net
+
+  # Zookeeper for Kafka
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - distributed-net
+
+  # Kafka Broker
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    networks:
+      - distributed-net
+
+  # MySQL - Customer DB
+  mysql-customers:
+    image: mysql:8.0
+    container_name: mysql-customers
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: customer_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-cust-data:/var/lib/mysql
+    networks:
+      - distributed-net
+
+  # MySQL - Inventory DB
+  mysql-inventory:
+    image: mysql:8.0
+    container_name: mysql-inventory
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: inventory_db
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql-inv-data:/var/lib/mysql
+    networks:
+      - distributed-net
+
+  # MySQL - Order DB
+  mysql-orders:
+    image: mysql:8.0
+    container_name: mysql-orders
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: order_db
+    ports:
+      - "3309:3306"
+    volumes:
+      - mysql-ord-data:/var/lib/mysql
+    networks:
+      - distributed-net
+
+networks:
+  distributed-net:
+    driver: bridge
+
+volumes:
+  axon-data:
+  axon-events:
+  mysql-cust-data:
+  mysql-inv-data:
+  mysql-ord-data:
