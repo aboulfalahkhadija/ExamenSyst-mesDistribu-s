@@ -20,13 +20,13 @@ export class OrderService {
   }
 
   createOrder(order: any): Observable<string> {
-    return this.http.post<string>(`${this.gatewayUrl}/commands/create`, order);
+    return this.http.post(`${this.gatewayUrl}/commands/create`, order, { responseType: 'text' });
   }
 
   changeOrderStatus(orderId: string, status: OrderStatus): Observable<string> {
-    return this.http.put<string>(`${this.gatewayUrl}/commands/changeStatus`, {
+    return this.http.put(`${this.gatewayUrl}/commands/changeStatus`, {
       orderId,
       status
-    });
+    }, { responseType: 'text' });
   }
 }

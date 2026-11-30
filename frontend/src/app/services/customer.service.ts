@@ -20,6 +20,6 @@ export class CustomerService {
   }
 
   createCustomer(customer: { name: string; address: string; email: string; phone: string }): Observable<string> {
-    return this.http.post<string>(`${this.gatewayUrl}/commands/create`, customer);
+    return this.http.post(`${this.gatewayUrl}/commands/create`, customer, { responseType: 'text' });
   }
 }

@@ -16,7 +16,7 @@ export class InventoryService {
   }
 
   createCategory(category: { name: string; description: string }): Observable<string> {
-    return this.http.post<string>(`${this.gatewayUrl}/categories/commands/create`, category);
+    return this.http.post(`${this.gatewayUrl}/categories/commands/create`, category, { responseType: 'text' });
   }
 
   getProducts(): Observable<Product[]> {
@@ -34,13 +34,13 @@ export class InventoryService {
     status: ProductStatus;
     categoryId: string;
   }): Observable<string> {
-    return this.http.post<string>(`${this.gatewayUrl}/products/commands/create`, product);
+    return this.http.post(`${this.gatewayUrl}/products/commands/create`, product, { responseType: 'text' });
   }
 
   updateStock(productId: string, quantity: number): Observable<string> {
-    return this.http.put<string>(`${this.gatewayUrl}/products/commands/updateStock`, {
+    return this.http.put(`${this.gatewayUrl}/products/commands/updateStock`, {
       productId,
       quantity
-    });
+    }, { responseType: 'text' });
   }
 }

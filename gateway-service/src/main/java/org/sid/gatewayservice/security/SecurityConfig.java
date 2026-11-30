@@ -30,17 +30,10 @@ public class SecurityConfig {
         http
             .csrf(ServerHttpSecurity.CsrfSpec::disable)
             .authorizeExchange(exchanges -> exchanges
-                // Autoriser les requêtes OPTIONS (CORS preflight)
+                // Permettre toutes les requêtes (OPTIONS CORS, Queries et Commands pour le Frontend)
                 .pathMatchers(HttpMethod.OPTIONS).permitAll()
-                // Endpoints publics
-                .pathMatchers("/actuator/**", "/analytics/**").permitAll()
-                // Toutes les requêtes de consultation (Queries) ouvertes ou authentifiées
-                .pathMatchers(HttpMethod.GET, "/**").permitAll()
-                // Les commandes (Écriture) nécessitent une authentification OAuth2/JWT
-                .pathMatchers(HttpMethod.POST, "/**").authenticated()
-                .pathMatchers(HttpMethod.PUT, "/**").authenticated()
-                .pathMatchers(HttpMethod.DELETE, "/**").authenticated()
-                .anyExchange().authenticated()
+                .pathMatchers("/**").permitAll()
+                .anyExchange().permitAll()
             )
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
