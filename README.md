@@ -1,29 +1,30 @@
 # Examen Systèmes Distribués & DevOps
 
 ## Description du Projet
-Système distribué basé sur les micro-services utilisant une architecture orientée événements (EDA) conforme aux patterns **CQRS** (Command Query Responsibility Segregation) et **Event Sourcing**. L'application assure la gestion de clients, de catalogues de produits et de commandes.
+Système distribué basé sur les micro-services utilisant une architecture orientée événements (EDA) conforme aux patterns **CQRS** (Command Query Responsibility Segregation) et **Event Sourcing**. L'application assure la gestion de clients, de catalogues de produits et de commandes avec analyse temps réel via Kafka Streams.
 
 ---
 
 ## 1. Architecture Technique
 
 L'architecture globale de l'application repose sur les composants suivants :
-* **Spring Cloud Gateway** : Point d'entrée unique de l'ensemble des requêtes (Reverse Proxy & Load Balancing).
-* **Eureka Discovery Service** : Annuaire de services pour l'enregistrement et la découverte dynamique des instances.
-* **Axon Server** : Event Store centralisé et bus de messages (CommandBus, EventBus, QueryBus) pour l'implémentation de CQRS et de l'Event Sourcing.
-* **Apache Kafka** : Broker d'événements pour la communication asynchrone inter-services et le streaming temps réel.
-* **Microservices Métier** (Customer-Service, Inventory-Service, Order-Service) :
-  * **Partie Command (Write Model)** : Traitement des commandes métier, validation des règles de gestion via les agrégats Axon, génération et persistance des événements dans l'Event Store.
-  * **Partie Query (Read Model)** : Écoute des événements via des Event Handlers pour alimenter des bases de données de lecture (MySQL) optimisées pour les requêtes.
-* **Analytics Service** : Traitement et calcul en temps réel de métriques sur les commandes à l'aide de **Kafka Streams** (fenêtre de 5 secondes).
-* **Sécurité** : Serveur d'authentification et d'autorisation basé sur **Keycloak** (OpenID Connect / OAuth2 / JWT).
-* **Frontend** : Application cliente (Angular) consommant les APIs REST via la Gateway.
+* **Spring Cloud Gateway** (`:8888`) : Point d'entrée unique de l'ensemble des requêtes (Reverse Proxy & Load Balancing).
+* **Eureka Discovery Service** (`:8761`) : Annuaire de services pour l'enregistrement et la découverte dynamique des instances.
+* **Axon Server** (`:8024` HTTP / `:8124` gRPC) : Event Store centralisé et bus de messages (CommandBus, EventBus, QueryBus) pour l'implémentation de CQRS et de l'Event Sourcing.
+* **Apache Kafka** (`:9092`) : Broker d'événements pour la communication asynchrone inter-services et le streaming temps réel.
+* **Microservices Métier** :
+  * **Customer-Service** (`:8081`) : Gestion des clients (Parties Command & Query).
+  * **Inventory-Service** (`:8082`) : Gestion des catégories et produits avec suivi des états (Disponible, Rupture, Production, Abandon).
+  * **Order-Service** (`:8083`) : Gestion des commandes, calcul des totaux, cycle de vie et publication des événements sur Kafka.
+* **Analytics Service** (`:8084`) : Traitement et calcul en temps réel à l'aide de **Kafka Streams** (fenêtre glissante de 5 secondes sur le nombre et montant total des commandes).
+* **Sécurité Keycloak** (`:8080`) : Serveur d'authentification et d'autorisation basé sur OpenID Connect / OAuth2 / JWT.
+* **Frontend Angular** (`:4200`) : Application cliente consommant les APIs REST via la Gateway.
 
 ```mermaid
 flowchart TB
-    Client["Client / Frontend (Angular)"]
+    Client["Client / Frontend Angular (:4200)"]
 
-    subgraph Socle["Services Techniques"]
+    subgraph Socle["Services Techniques & Sécurité"]
         GW["Spring Cloud Gateway (:8888)"]
         EUR["Eureka Service Discovery (:8761)"]
         KC["Keycloak Auth Server (:8080)"]
@@ -38,19 +39,19 @@ flowchart TB
         subgraph CS["Customer Service (:8081)"]
             CS_CMD["Command (Aggregate)"]
             CS_QRY["Query (Projection)"]
-            CS_DB[("MySQL Customer DB")]
+            CS_DB[("MySQL Customer DB :3307")]
         end
 
         subgraph IS["Inventory Service (:8082)"]
             IS_CMD["Command (Aggregate)"]
             IS_QRY["Query (Projection)"]
-            IS_DB[("MySQL Inventory DB")]
+            IS_DB[("MySQL Inventory DB :3308")]
         end
 
         subgraph OS["Order Service (:8083)"]
             OS_CMD["Command (Aggregate)"]
             OS_QRY["Query (Projection)"]
-            OS_DB[("MySQL Order DB")]
+            OS_DB[("MySQL Order DB :3309")]
         end
     end
 
@@ -85,13 +86,10 @@ flowchart TB
 
 ## 2. Diagramme de Classes Global
 
-Le modèle de données métier est décomposé en entités principales, en cohérence avec les frontières de chaque microservice :
-
 ```mermaid
 classDiagram
     direction TB
 
-    %% Customer Service
     class Customer {
         +String id
         +String name
@@ -100,7 +98,6 @@ classDiagram
         +String phone
     }
 
-    %% Inventory Service
     class Category {
         +String id
         +String name
@@ -125,7 +122,6 @@ classDiagram
         ABANDON
     }
 
-    %% Order Service
     class Order {
         +String id
         +Date orderDate
@@ -163,16 +159,37 @@ classDiagram
     OrderLineItem ..> Product : référence (productId)
 ```
 
-### Découplage CQRS par Microservice :
-1. **Commands (Modèle d'écriture)** :
-   * `CreateCustomerCommand`, `UpdateCustomerCommand`
-   * `CreateCategoryCommand`, `CreateProductCommand`, `UpdateProductStockCommand`
-   * `CreateOrderCommand`, `ChangeOrderStatusCommand`
-2. **Events (Événements du domaine stockés dans Axon Server)** :
-   * `CustomerCreatedEvent`, `CustomerUpdatedEvent`
-   * `CategoryCreatedEvent`, `ProductCreatedEvent`, `ProductStockUpdatedEvent`
-   * `OrderCreatedEvent`, `OrderStatusChangedEvent`
-3. **Queries (Modèle de lecture)** :
-   * `GetAllCustomersQuery`, `GetCustomerByIdQuery`
-   * `GetAllProductsQuery`, `GetProductByIdQuery`, `GetProductsByCategoryQuery`
-   * `GetAllOrdersQuery`, `GetOrderByIdQuery`, `GetOrdersByCustomerQuery`
+---
+
+## 3. Sécurité (Keycloak OAuth2 / OIDC)
+
+* **Realm** : `distributed-realm`
+* **Clients configurés** :
+  * `angular-client` (Public client pour le SPA)
+  * `gateway-client` (Confidential client)
+* **Utilisateurs de test** :
+  * `admin` / `admin` (Rôles: `ADMIN`, `USER`)
+  * `user1` / `1234` (Rôle: `USER`)
+* Les requêtes de consultation (`GET`) sont autorisées et les commandes de mutation (`POST`, `PUT`, `DELETE`) exigent un token Bearer JWT valide émis par Keycloak.
+
+---
+
+## 4. Déploiement avec Docker Compose
+
+Pour compiler l'ensemble des modules Spring Boot :
+```bash
+mvn clean package -DskipTests
+```
+
+Pour lancer l'intégralité du système distribué (Middleware, Bases de données, Microservices, Keycloak et Frontend) :
+```bash
+docker compose up --build -d
+```
+
+### URLs d'accès :
+* **Frontend Angular** : `http://localhost:4200`
+* **Spring Cloud Gateway** : `http://localhost:8888`
+* **Eureka Dashboard** : `http://localhost:8761`
+* **Axon Server Dashboard** : `http://localhost:8024`
+* **Keycloak Admin Console** : `http://localhost:8080` (admin / admin)
+* **Kafka Streams Analytics SSE** : `http://localhost:8888/analytics/stream`

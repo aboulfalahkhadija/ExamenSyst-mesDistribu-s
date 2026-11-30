@@ -1,13 +1,15 @@
 version: '3.8'
 
 services:
-  # Axon Server - Event Store & Message Router
+  # ==========================================
+  # 1. MIDDLEWARE & MESSAGING
+  # ==========================================
   axon-server:
     image: axoniq/axonserver:latest
     container_name: axon-server
     ports:
-      - "8024:8024" # Web Dashboard
-      - "8124:8124" # gRPC Client Port
+      - "8024:8024" # HTTP Dashboard
+      - "8124:8124" # gRPC Client
     environment:
       - AXONIQ_AXONSERVER_NAME=axon-server
       - AXONIQ_AXONSERVER_HOSTNAME=axon-server
@@ -18,7 +20,6 @@ services:
     networks:
       - distributed-net
 
-  # Zookeeper for Kafka
   zookeeper:
     image: confluentinc/cp-zookeeper:7.4.0
     container_name: zookeeper
@@ -30,7 +31,6 @@ services:
     networks:
       - distributed-net
 
-  # Kafka Broker
   kafka:
     image: confluentinc/cp-kafka:7.4.0
     container_name: kafka
@@ -49,7 +49,9 @@ services:
     networks:
       - distributed-net
 
-  # MySQL - Customer DB
+  # ==========================================
+  # 2. BASES DE DONNÉES MYSQL
+  # ==========================================
   mysql-customers:
     image: mysql:8.0
     container_name: mysql-customers
@@ -63,7 +65,6 @@ services:
     networks:
       - distributed-net
 
-  # MySQL - Inventory DB
   mysql-inventory:
     image: mysql:8.0
     container_name: mysql-inventory
@@ -77,7 +78,6 @@ services:
     networks:
       - distributed-net
 
-  # MySQL - Order DB
   mysql-orders:
     image: mysql:8.0
     container_name: mysql-orders
@@ -88,6 +88,143 @@ services:
       - "3309:3306"
     volumes:
       - mysql-ord-data:/var/lib/mysql
+    networks:
+      - distributed-net
+
+  # ==========================================
+  # 3. SÉCURITÉ : KEYCLOAK OAUTH2 / OIDC
+  # ==========================================
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.3
+    container_name: keycloak
+    command: start-dev --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    networks:
+      - distributed-net
+
+  # ==========================================
+  # 4. SERVICES TECHNIQUES SPRING CLOUD
+  # ==========================================
+  discovery-service:
+    build: ./discovery-service
+    container_name: discovery-service
+    ports:
+      - "8761:8761"
+    networks:
+      - distributed-net
+
+  config-service:
+    build: ./config-service
+    container_name: config-service
+    ports:
+      - "9999:9999"
+    depends_on:
+      - discovery-service
+    networks:
+      - distributed-net
+
+  gateway-service:
+    build: ./gateway-service
+    container_name: gateway-service
+    ports:
+      - "8888:8888"
+    depends_on:
+      - discovery-service
+      - keycloak
+    environment:
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://keycloak:8080/realms/distributed-realm
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/distributed-realm/protocol/openid-connect/certs
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+    networks:
+      - distributed-net
+
+  # ==========================================
+  # 5. MICROSERVICES MÉTIER CQRS / EVENT SOURCING
+  # ==========================================
+  customer-service:
+    build: ./customer-service
+    container_name: customer-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      - discovery-service
+      - axon-server
+      - mysql-customers
+    environment:
+      - AXON_AXONSERVER_SERVERS=axon-server:8124
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-customers:3306/customer_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+    networks:
+      - distributed-net
+
+  inventory-service:
+    build: ./inventory-service
+    container_name: inventory-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      - discovery-service
+      - axon-server
+      - mysql-inventory
+    environment:
+      - AXON_AXONSERVER_SERVERS=axon-server:8124
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-inventory:3306/inventory_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+    networks:
+      - distributed-net
+
+  order-service:
+    build: ./order-service
+    container_name: order-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      - discovery-service
+      - axon-server
+      - kafka
+      - mysql-orders
+    environment:
+      - AXON_AXONSERVER_SERVERS=axon-server:8124
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-orders:3306/order_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+    networks:
+      - distributed-net
+
+  # ==========================================
+  # 6. ANALYTICS TEMPS RÉEL (KAFKA STREAMS)
+  # ==========================================
+  analytics-service:
+    build: ./analytics-service
+    container_name: analytics-service
+    ports:
+      - "8084:8084"
+    depends_on:
+      - discovery-service
+      - kafka
+    environment:
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - SPRING_KAFKA_STREAMS_BOOTSTRAP_SERVERS=kafka:29092
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+    networks:
+      - distributed-net
+
+  # ==========================================
+  # 7. FRONTEND ANGULAR
+  # ==========================================
+  frontend:
+    build: ./frontend
+    container_name: frontend-angular
+    ports:
+      - "4200:80"
+    depends_on:
+      - gateway-service
     networks:
       - distributed-net
 
