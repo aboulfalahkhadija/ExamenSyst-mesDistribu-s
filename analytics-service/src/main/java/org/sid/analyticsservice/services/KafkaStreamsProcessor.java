@@ -1,8 +1,8 @@
 package org.sid.analyticsservice.services;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.common.serialization.Serdes;
+import org.apache.kafka.streams.KeyValue;
 import org.apache.kafka.streams.StreamsBuilder;
 import org.apache.kafka.streams.kstream.*;
 import org.sid.analyticsservice.models.OrderAnalyticsResult;
@@ -23,7 +23,6 @@ public class KafkaStreamsProcessor {
     public static final String ORDERS_ANALYTICS_TOPIC = "orders-analytics-topic";
 
     private final OrderAnalyticsTracker analyticsTracker;
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public KafkaStreamsProcessor(OrderAnalyticsTracker analyticsTracker) {
         this.analyticsTracker = analyticsTracker;
@@ -43,8 +42,10 @@ public class KafkaStreamsProcessor {
         TimeWindows timeWindows = TimeWindows.ofSizeWithNoGrace(Duration.ofSeconds(5));
 
         KTable<Windowed<String>, OrderAnalyticsResult> aggregatedTable = inputStream
-                .map((key, order) -> new KeyValue<>("ALL_ORDERS", order))
-                .groupByKey(Grouped.with(Serdes.String(), orderSerde))
+                .groupBy(
+                        (key, order) -> "ALL_ORDERS",
+                        Grouped.with(Serdes.String(), orderSerde)
+                )
                 .windowedBy(timeWindows)
                 .aggregate(
                         () -> new OrderAnalyticsResult(0, 0.0, 0, 0),
@@ -58,7 +59,7 @@ public class KafkaStreamsProcessor {
 
         KStream<String, OrderAnalyticsResult> resultStream = aggregatedTable
                 .toStream()
-                .map((windowedKey, aggregate) -> {
+                .map((Windowed<String> windowedKey, OrderAnalyticsResult aggregate) -> {
                     aggregate.setWindowStart(windowedKey.window().start());
                     aggregate.setWindowEnd(windowedKey.window().end());
 
